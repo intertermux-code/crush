@@ -408,10 +408,3 @@ func (m *UI) staleWorkspaceRefreshCmds() []tea.Cmd {
 func (m *UI) permModeCached() permission.PermissionMode {
 	return m.permModeCache.val
 }
-
-// yoloActive reports whether the memoized permission mode skips permission
-// prompts. Sysadmin skips them too, differing from yolo only in dropping the
-// exec-time block list, which the input-mode cycle has no stake in.
-func (m *UI) yoloActive() bool {
-	return m.permModeCached() != permission.PermissionModeNormal
-}

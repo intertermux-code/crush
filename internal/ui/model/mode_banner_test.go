@@ -50,15 +50,15 @@ func TestPermissionModeBannersMatchTheCycle(t *testing.T) {
 func TestLeavingAPermissionModeIsOrdinaryNews(t *testing.T) {
 	pinTTLs(t)
 
-	for _, mode := range []permission.PermissionMode{
-		permission.PermissionModeSysadmin,
-		permission.PermissionModeYolo,
+	for mode, want := range map[permission.PermissionMode]string{
+		permission.PermissionModeSysadmin: "Sysadmin mode disabled",
+		permission.PermissionModeYolo:     "Yolo mode disabled",
 	} {
 		ws := &countingWorkspace{ready: true, permMode: mode}
 		info := infoMsgFrom(t, newBusyUI(ws), mode)
 
 		require.Equal(t, util.InfoTypeInfo, info.Type, "leaving %v is not a banner", mode)
-		require.Contains(t, info.Msg, "normal", "the message names where the toggle landed")
+		require.Equal(t, want, info.Msg)
 	}
 }
 
