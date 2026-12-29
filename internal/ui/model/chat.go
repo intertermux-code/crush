@@ -92,7 +92,7 @@ type Chat struct {
 	showImages bool
 
 	// pictures are the items near the viewport whose pictures are decoded
-	// or being decoded. See syncImages.
+	// or being decoded. See syncViewport.
 	pictures map[chat.ImageShower]struct{}
 
 	// drawCache memoizes the decoded form of the last list.Render output so
@@ -1137,6 +1137,7 @@ func (m *Chat) HighlightContent() string {
 				endCol,
 			))
 			sb.WriteString(strings.Repeat("\n", m.list.Gap()))
+			m.list.ReleaseUndrawn(item)
 		}
 	}
 

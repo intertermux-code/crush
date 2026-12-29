@@ -286,7 +286,7 @@ func (m *UI) applyNestedTranscripts(msg nestedTranscriptsMsg) tea.Cmd {
 			items = append(items, item)
 		}
 	}
-	m.loadNestedToolCalls(items, msg.transcripts)
+	m.loadNestedToolCalls(items, msg.transcripts, chat.NestedToolContainer.SetNestedTools)
 	for _, item := range items {
 		if _, ok := item.(chat.NestedToolContainer); ok {
 			m.chat.UpdateNestedToolIDs(item.ID())
@@ -303,6 +303,50 @@ func (m *UI) applyNestedTranscripts(msg nestedTranscriptsMsg) tea.Cmd {
 		m.chat.ScrollToBottom()
 	}
 	return tea.Batch(cmds...)
+}
+
+// nestedToolsMsg carries the stored transcripts under the agent call id, which
+// was expanded.
+type nestedToolsMsg struct {
+	id          string
+	transcripts map[string][]message.Message
+}
+
+// loadExpandedNestedTools returns the commands that read the nested calls
+// that visible items need since they were expanded.
+func (m *UI) loadExpandedNestedTools() []tea.Cmd {
+	if m.state != uiChat || m.chat.Len() == 0 {
+		return nil
+	}
+	var cmds []tea.Cmd
+	start, end := m.chat.list.VisibleItemIndices()
+	for i := start; i <= end; i++ {
+		item, ok := m.chat.MessageItemAt(i).(chat.ToolMessageItem)
+		if !ok {
+			continue
+		}
+		if container, ok := item.(chat.NestedToolContainer); !ok || !container.WantsNestedTools() {
+			continue
+		}
+		id := item.ID()
+		parent := message.Message{ID: item.MessageID(), Role: message.Assistant, Parts: []message.ContentPart{item.ToolCall()}}
+		cmds = append(cmds, func() tea.Msg {
+			return nestedToolsMsg{id: id, transcripts: m.loadNestedTranscripts(context.Background(), []message.Message{parent})}
+		})
+	}
+	return cmds
+}
+
+// restoreNestedTools gives an expanded item all of its nested calls.
+func (m *UI) restoreNestedTools(msg nestedToolsMsg) {
+	item := m.chat.MessageItem(msg.id)
+	if item == nil || item.ID() != msg.id {
+		return
+	}
+	m.chat.list.KeepScrollPosition(func() {
+		m.loadNestedToolCalls([]chat.MessageItem{item}, msg.transcripts, chat.NestedToolContainer.RestoreNestedTools)
+	})
+	m.chat.UpdateNestedToolIDs(msg.id)
 }
 
 // hasNestedToolCalls reports whether any tool call in msgs shows the tool
@@ -370,6 +414,7 @@ func (m *UI) loadNestedTranscripts(ctx context.Context, msgs []message.Message) 
 					slog.Debug("Failed to load nested agent messages", "session", id, "error", err)
 					return nil
 				}
+				chat.CompactTranscript(transcript)
 				fetched[i] = transcript
 				return nil
 			})
