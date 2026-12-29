@@ -109,3 +109,7 @@ func runProcessGroup(ctx context.Context, cmd *exec.Cmd, killTimeout time.Durati
 	}
 	return err
 }
+
+// DetachProcess starts cmd in a session of its own, so what ends this
+// process, or closes its terminal, leaves cmd running.
+func DetachProcess(cmd *exec.Cmd) { isolateProcess(cmd) }
